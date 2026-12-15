@@ -1,19 +1,21 @@
 import sex
+import time
 
 def exchange_timer():
     from apscheduler.schedulers.blocking import BlockingScheduler
     scheduler = BlockingScheduler()
-    scheduler.add_job(sex.exchange_fish_300star, 'cron', hour=14, minute=0, second=5)
+    scheduler.add_job(sex.exchange_fish_300star, 'cron', hour=14, minute=0, second=1)
     scheduler.start()  # 启动调度器，它将阻塞当前线程，直到调度器被关闭或程序结束。
 
 if __name__ == "__main__":
+    start = int(time.time())
     # sex.main("qiqiwo321", 3)
     # sex.process_food()  # 加工
     # sex.harvest_and_sell_new_account_item()
-    # sex.shouhuo(1)
+    sex.shouhuo(0)
     # sex.exec_task()
 
-    exchange_timer() # 交换物品
+    # exchange_timer() # 交换物品
 
     # sex.main("qiqiwo321", 10)
 
@@ -29,6 +31,7 @@ if __name__ == "__main__":
     # sex.open_box()
     # sex.assign_money()  # 分配金币
     # sex.tansform_nobility_item()
+    # sex.to_buy_proops()   # 购买黄油 咖啡豆 海盐 胡椒等
     # sex.to_store_nobility_item()  # 主账号存储加工材料
     # sex.main("shifangfozu227", 11)
     # sex.reg_new_account()
@@ -39,6 +42,12 @@ if __name__ == "__main__":
     # sex.tansform_money_item()
 
     # sex.tansform_seed()  # 转移种子
+
+    # sex.furl_item()  # 小号给大号转移材料
+
+    end = int(time.time())
+    print(end - start)
+
 
 
 

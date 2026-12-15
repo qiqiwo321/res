@@ -137,11 +137,10 @@ USER_ITEM_MAP = {
 'shifangfozu81': '842,877,816,870',
 'shifangfozu82': '842,877,816,870',
 'shifangfozu83': '842,877,816,870',
-'shifangfozu84': '592,608,810,832',   # 南瓜 梨 法兰西肥鹅 皮埃蒙特牛
-'shifangfozu115': '592,866,810,832',   # 南瓜 樱桃 法兰西肥鹅 皮埃蒙特牛
-'shifangfozu139': '571,614,682,684'   # 莴苣 板栗 灰鸡 猪
+'shifangfozu84': '592,866,810,870',   # 南瓜 樱桃 法兰西肥鹅 香槟银兔
+'shifangfozu139': '576,630,682,678',   # 蘑菇 梅洛 灰鸡 波尔山羊
+'shifangfozu319': '564,606,693,686'   # 西红柿 苹果 杂斑鸡 奶牛
 }
-
 class UserInfo:
     def __init__(self, user_id: str, name: str, z: str, b: str, e: str, money: int, m_coin: int, k: int):
         self.user_id = user_id
@@ -396,12 +395,12 @@ def get_user_item(account) -> str:
         return user_item
     else:
         account_index = int(account.replace("shifangfozu",""))
-        if 83 < account_index < 115:
+        if 83 < account_index  < 139:
             return USER_ITEM_MAP.get("shifangfozu84")
-        elif 114 < account_index < 139:
-            return USER_ITEM_MAP.get("shifangfozu115")
-        elif account_index >= 139:
+        elif 139 <= account_index  < 319 :
             return USER_ITEM_MAP.get("shifangfozu139")
+        elif account_index >= 319:
+            return USER_ITEM_MAP.get("shifangfozu319")
 
 def refresh_plant_again(user: UserInfo, account):
     xml = f"""<x>
@@ -709,9 +708,12 @@ def player_exchanged_init(user: UserInfo, account, exchange_type):
         else:
             item_set = fish_item_set
     for item in items:
-        if item_set.__contains__(item.find("id").text):
+        item_id = item.find("id").text
+        if item_set.__contains__(item_id):
             stockNum = int(item.find("stockNum").text)
             keyId = item.find("keyId").text
+            if fish_item_set_main.__contains__(item_id):
+                print(f"""交换物品: {item_id}, 数量： {stockNum}""")
             for i in range(stockNum):
                 player_exchanged_fishing_item(user, keyId, exchange_type)
 
@@ -808,16 +810,16 @@ def check_item(item_arr, s, res):
             # item_id  num  f
             item_arr.append((item.find("a").text, item.find("b").text, item.find("c").text))
 
-def add_user_earth(user: UserInfo, index, a):
+def add_user_earth(user: UserInfo, index):
     xml = f"""<command><msgType>48</msgType><userId>{user.user_id}</userId><index>{index}</index>
-    <numIndex>{index}</numIndex><a>{a}</a><y>{user.user_id}</y><z>{user.z}</z></command>"""
+    <numIndex>{index}</numIndex><a>0</a><y>{user.user_id}</y><z>{user.z}</z></command>"""
     xml = "".join(xml.split())
     filled_xml = fill_ww(xml, "</command>")
     send_request_once(ADD_USER_EARTH, filled_xml)
 
-def extend_cage(user: UserInfo, index, a, type):
+def extend_cage(user: UserInfo, index, type):
     xml = f"""<addCage><msgType>502</msgType><userId>{user.user_id}</userId><type>{type}</type>
-    <index>{index}</index><a>{a}</a><y>{user.user_id}</y><z>{user.z}</z></addCage>"""
+    <index>{index}</index><a>0</a><y>{user.user_id}</y><z>{user.z}</z></addCage>"""
     xml = "".join(xml.split())
     filled_xml = fill_ww(xml, "</addCage>")
     send_request_once(EXTEND_CAGE, filled_xml)
@@ -854,7 +856,7 @@ def first_show(user: UserInfo, type):
     filled_xml = fill_ww(xml, "</rank>")
     send_request_once(FIRST_SHOW, filled_xml)
 
-to_sell_items = ['607', '561']
+to_sell_items = ['607', '565']
 def generate_sell_ele(user: UserInfo):
     item_arr = []
     res1 = open_package(user)
@@ -1025,13 +1027,12 @@ def main(account, method_type):
                         sell_item(user)
                     elif method_type == 13:
                         # 开垦土地
-                        add_user_earth(user, "7", "0")
-                        add_user_earth(user, "t4", "0")
-                        # extend_cage(user, "2", "0", "0")
-                        # extend_cage(user, "3", "0", "1")
+                        add_user_earth(user, "9")
+                        # add_user_earth(user, "t6")
+                        # extend_cage(user, "4", "0")
+                        # extend_cage(user, "6", "1")
                     elif method_type == 14:
                         player_exchanged_init(user, account, 1)
-
         session.close()
     except Exception as e:
         print(f"程序执行失败：{e}")
@@ -1060,7 +1061,7 @@ def regist_account(account):
         else:
             print(f"{account} 注册失败")
     except Exception as e:
-        print(f"程序执行失败：{e}")
+        print(f"程序执行失败：{e}， account:{account}")
 
 user_id_list = []
 def caculate_money(account):
@@ -1171,7 +1172,6 @@ def to_transform(from_user: UserInfo, to_user: UserInfo):
         if num > 0:
             add_consignment(from_user, to_user, (item[0], num, 0))
             get_friend_consign(to_user)
-
 
 def tansform_item(from_accounts, to_account):
     try:
@@ -1363,10 +1363,10 @@ def tansform_daily_task_item():
                     b = match[0][55:a - 2].split("&sessionId=")
                     main_user = get_user_info(b[0], b[1])
                     init_main_user_package(main_user)
-                    for i in range(1, 13):
+                    for i in range(13):
                         to_tansform_daily_task_item(main_user, i+1)
-                    for i in range(83, 138):
-                        to_tansform_daily_task_item(main_user, i+1)
+                    # for i in range(83, 138):
+                    #     to_tansform_daily_task_item(main_user, i+1)
         session.close()
         if len(lack_item_ids) > 0:
             print("缺少每日物品：" + ",".join(lack_item_ids))
@@ -1387,7 +1387,8 @@ def to_tansform_nobility_item(main_user: UserInfo, user: UserInfo):
         else:
             print(f"缺少物品：{k}")
 
-SEED_DICT = {'684':6}
+SEED_DICT = {'693':20,
+'686':50}
 def to_tansform_seed(main_user: UserInfo, user: UserInfo):
     for k, v in SEED_DICT.items():
         add_consignment(main_user, user, (k, v, 0))
@@ -1505,7 +1506,7 @@ def tansform_seed():
                     a = len(match[0])
                     b = match[0][55:a - 2].split("&sessionId=")
                     main_user = get_user_info(b[0], b[1])
-                    for i in range(138, 148):
+                    for i in range(318, 999):
                         from_data = {
                             "userloginid": f"shifangfozu{i+1}",
                             "pword": "13934670751abc",
@@ -1529,6 +1530,48 @@ def tansform_seed():
     except Exception as e:
         print(f"程序执行失败：{e}")
 
+def furl_item():
+    try:
+        data = {
+            "userloginid": "qiqiwo321",
+            "pword": "13934670751abc",
+            "auto_login": False
+        }
+        session = requests.Session()
+        login_response = session.post("http://www.139up.com/userLogin.upstapp", headers=headers, data=data)
+        if login_response.status_code == 200:
+            profile_response = session.get("http://www.139up.com/zysd.jsp")
+            if profile_response.status_code == 200:
+                pattern = r'http://coml.manorage.com/manoragecom/index.html[^\s]+'
+                match = re.findall(pattern, profile_response.text)
+                if match:
+                    a = len(match[0])
+                    b = match[0][55:a - 2].split("&sessionId=")
+                    main_user = get_user_info(b[0], b[1])
+                    for i in range(222, 223):
+                        from_data = {
+                            "userloginid": f"shifangfozu{i+1}",
+                            "pword": "13934670751abc",
+                            "auto_login": False
+                        }
+                        to_session = requests.Session()
+                        to_login_response = to_session.post("http://www.139up.com/userLogin.upstapp",
+                                                                headers=headers, data=from_data)
+                        if to_login_response.status_code == 200:
+                            to_profile_response = to_session.get("http://www.139up.com/zysd.jsp")
+                            if to_profile_response.status_code == 200:
+                                match = re.findall(pattern, to_profile_response.text)
+                                if match:
+                                    a = len(match[0])
+                                    b = match[0][55:a - 2].split("&sessionId=")
+                                    to_user = get_user_info(b[0], b[1])
+                                    print(f"手机账号物品 shifangfozu{i+1}")
+                                    to_transform(to_user, main_user)
+                        to_session.close()
+        session.close()
+    except Exception as e:
+        print(f"程序执行失败：{e}")
+
 def open_box():
     main("qiqiwo321", 7)
     for i in range(1, 83):
@@ -1536,62 +1579,42 @@ def open_box():
 
 def exec_task():
     main("qiqiwo321", 6)
-    main("shifangfozu2", 6)
-    main("shifangfozu3", 6)
-    main("shifangfozu4", 6)
-    main("shifangfozu5", 6)
-    main("shifangfozu6", 6)
-    main("shifangfozu7", 6)
-    main("shifangfozu8", 6)
-    main("shifangfozu9", 6)
-    main("shifangfozu10", 6)
-    main("shifangfozu11", 6)
-    main("shifangfozu12", 6)
-    main("shifangfozu13", 6)
-    for i in range(83, 138):
+    for i in range(13):
         main(f"""shifangfozu{i + 1}""", 6)
     tansform_daily_task_item()
 
 def daily_event(method_type, num):
-    start = int(time.time())
     main("qiqiwo321", method_type)
     for i in range(num):
         main(f"""shifangfozu{i + 1}""", method_type)
-    end = int(time.time())
-    print(end - start)
 
 def add_earth_and_cage():
-    start = int(time.time())
     for i in range(138, 318):
         main(f"""shifangfozu{i + 1}""", 13)
-    end = int(time.time())
-    print(end - start)
 
 def process_food():
-    start = int(time.time())
     main("shifangfozu27", 3)
     main("shifangfozu28", 3)
     main("shifangfozu29", 3)
     main("shifangfozu31", 3)
-    end = int(time.time())
-    print(end - start)
 
 def harvest_and_sell_new_account_item():
-    for i in range(180):
-        main(f"""shifangfozu{i + 139}""", 12)
+    for i in range(681):
+        main(f"""shifangfozu{i + 319}""", 12)
 
 def exchange_fish_300star():
-    main("shifangfozu1", 14)
-    # main("shifangfozu3", 14)
-    # main("shifangfozu9", 14)
-    # main("shifangfozu10", 14)
+    main("shifangfozu4", 14)
+    main("shifangfozu9", 14)
+    main("shifangfozu10", 14)
 
 
 def shouhuo(only_once):
+    num = 318
     if only_once == 1:
         daily_event(1, 138)  # 每日采集狩猎钓鱼交换
-    daily_event(4, 318)  # 收获
-    daily_event(5, 318)  # 校验异常
+        num = 999
+    daily_event(4, num)  # 收获
+    daily_event(5, num)  # 校验异常
     for account in account_list:
         main(account, 4)
 
@@ -1654,7 +1677,7 @@ def assign_money():
     except Exception as e:
         print(f"程序执行失败：{e}")
 
-count_item={'450': 22500, '586': 175000, '567': 25000, '561': 310000, '611': 7500, '629': 17250, '709': 750, '727': 750, '728': 250, '1526': 500, '669': 7500, '574': 1000, '565': 3500, '581': 3000, '591': 500, '570': 2000, '685': 13500, '725': 500, '723': 750, '731': 1250, '724': 10000, '687': 22500, '720': 500, '933': 500, '631': 2000, '633': 500, '729': 500, '809': 3000, '721': 4000, '583': 10000, '694': 37500}
+count_item={'865': 19500, '871': 48750, '874': 42760, '11101204': 8250, '200052': 8250, '611': 54440, '629': 60280, '709': 3260, '727': 900, '728': 1950, '631': 8110, '633': 2280, '729': 1000, '720': 300, '723': 300, '933': 300, '581': 7580, '724': 21410, '583': 143920, '615': 155750, '696': 17720, '586': 106320, '862': 17720, '831': 17720, '1771': 24000, '1529': 4700, '1732': 6000, '1530': 5700, '588': 4310, '1751': 5500, '1532': 2300, '1757': 58650, '889': 70600, '882': 54100, '1526': 2780, '725': 1820, '565': 4680, '1753': 4160, '574': 28000, '951': 92500, '11306801': 35000, '561': 20000, '1531': 2000, '1527': 3000, '100598': 7040, '856': 3120, '844': 480, '909': 600, '100747': 3640, '1528': 180, '687': 35000, '11300007': 380, '726': 28650, '100596': 49500, '880': 9900, '867': 27600, '694': 55200, '721': 9200}
 
 def check_main_user_item():
     for k, v in count_item.items():
@@ -1686,26 +1709,66 @@ def to_store_nobility_item():
                     if len(need_transf_item) > 0:
                         print(need_transf_item)
                         return
-                    for k, v in count_item.items():
-                        quality = generate_item_quality(k)
-                        to_store_item(main_user, k, v, quality)
+                    # for k, v in count_item.items():
+                    #     quality = generate_item_quality(k)
+                    #     to_store_item(main_user, k, v, quality)
+        session.close()
+    except Exception as e:
+        print(f"程序执行失败：{e}")
+
+props_item_info = {
+    '720':300,
+    '723':300,
+    '724':21410,
+    '725':1820,
+    '726':28650
+}
+def to_buy_proops():
+    try:
+        data = {
+            "userloginid": "qiqiwo321",
+            "pword": "13934670751abc",
+            "auto_login": False
+        }
+        session = requests.Session()
+        login_response = session.post("http://www.139up.com/userLogin.upstapp", headers=headers, data=data)
+        if login_response.status_code == 200:
+            profile_response = session.get("http://www.139up.com/zysd.jsp")
+            if profile_response.status_code == 200:
+                pattern = r'http://coml.manorage.com/manoragecom/index.html[^\s]+'
+                match = re.findall(pattern, profile_response.text)
+                if match:
+                    a = len(match[0])
+                    b = match[0][55:a - 2].split("&sessionId=")
+                    main_user = get_user_info(b[0], b[1])
+                    for item_id, num in props_item_info.items():
+                        buy_num = num
+                        while buy_num > 0:
+                            if buy_num > 999:
+                                buy_item(main_user, item_id, 999, 11)
+                                buy_num -= 999
+                            else:
+                                buy_item(main_user, item_id, buy_num, 11)
+                                buy_num = 0
         session.close()
     except Exception as e:
         print(f"程序执行失败：{e}")
 
 def reg_new_account():
-    for index in range(105):
-        account = f"shifangfozu{index+ 213}"
+    for index in range(681):
+        account = f"shifangfozu{index+ 319}"
         regist_account(account)
 
 trans_item_set = set()
 # trans_item_set.add("561")  # 黑麦
+# trans_item_set.add("564")  # 西红柿种子
 # trans_item_set.add("565")  # 西红柿
-trans_item_set.add("571")  # 莴苣种子
+# trans_item_set.add("571")  # 莴苣种子
 # trans_item_set.add("572")  # 莴苣
 # trans_item_set.add("586")  # 小麦
 # trans_item_set.add("567")  # 玉米
 # trans_item_set.add("558")  # 白萝卜
+# trans_item_set.add("576")  # 蘑菇种子
 # trans_item_set.add("577")  # 蘑菇
 # trans_item_set.add("581")  # 洋葱
 # trans_item_set.add("877")  # 橄榄种子
@@ -1715,13 +1778,15 @@ trans_item_set.add("571")  # 莴苣种子
 # trans_item_set.add("858")  # 利木赞牛
 # trans_item_set.add("857")  # 利木赞牛幼崽
 # trans_item_set.add("860")  # 奥尔洛夫马
-trans_item_set.add("684")  # 猪肉
+# trans_item_set.add("684")  # 猪幼崽
 # trans_item_set.add("685")  # 猪肉
 # trans_item_set.add("671")  # 法国垂耳兔
 # trans_item_set.add("821")  # 伊比利亚猪肉
 # trans_item_set.add("832")  # 皮埃蒙特牛
 # trans_item_set.add("833")  # 皮埃蒙特牛肉
+# trans_item_set.add("668")  # 黄牛
 # trans_item_set.add("669")  # 黄牛肉
+# trans_item_set.add("678")  # 波尔山羊
 # trans_item_set.add("679")  # 羊肉
 # trans_item_set.add("673")  # 驴
 # trans_item_set.add("831")  # 山羊奶
@@ -1737,6 +1802,7 @@ trans_item_set.add("684")  # 猪肉
 # trans_item_set.add("816")  # 莱茵鹅幼崽
 # trans_item_set.add("817")  # 莱茵鹅
 # trans_item_set.add("611")  # 塞米龙
+# trans_item_set.add("628")  # 苏维尼翁种子
 # trans_item_set.add("629")  # 苏维尼翁
 # trans_item_set.add("630")  # 梅洛种子
 # trans_item_set.add("631")  # 梅洛
@@ -1745,23 +1811,26 @@ trans_item_set.add("684")  # 猪肉
 # trans_item_set.add("690")  # 西蒙塔尔牛肉
 # trans_item_set.add("810")  # 法兰西肥鹅
 # trans_item_set.add("811")  # 肥鹅肝
+# trans_item_set.add("606")  # 苹果种子
 # trans_item_set.add("607")  # 苹果
 # trans_item_set.add("635")  # 柑橘
 # trans_item_set.add("638")  # 西柚
-trans_item_set.add("614")  # 板栗种子
+# trans_item_set.add("614")  # 板栗种子
 # trans_item_set.add("615")  # 板栗
 # trans_item_set.add("574")  # 土豆
 # trans_item_set.add("842")  # 西芹种子
 # trans_item_set.add("844")  # 西芹
 # trans_item_set.add("613")  # 草莓
 # trans_item_set.add("889")  # 燕麦
+# trans_item_set.add("686")  # 奶牛
 # trans_item_set.add("687")  # 牛奶
+# trans_item_set.add("693")  # 杂斑鸡
 # trans_item_set.add("694")  # 鸡蛋
 # trans_item_set.add("696")  # 鸭蛋
 # trans_item_set.add("608")  # 梨种子
 # trans_item_set.add("609")  # 梨
 # trans_item_set.add("570")  # 胡萝卜
-trans_item_set.add("682")  # 灰鸡
+# trans_item_set.add("682")  # 灰鸡
 # trans_item_set.add("683")  # 鸡肉
 # trans_item_set.add("699")  # 鸭肉
 # trans_item_set.add("891")  # 蓝莓
@@ -1791,6 +1860,7 @@ trans_item_set.add("682")  # 灰鸡
 # trans_item_set.add("882")  # 黑加仑子
 # trans_item_set.add("1771")  # 石榴
 # trans_item_set.add("100595")  # 覆盆子
+# trans_item_set.add("100747")  # 牛至
 # trans_item_set.add("728")  # 密斯卡代勒
 # trans_item_set.add("709")  # 白玉涅
 # trans_item_set.add("1526")  # 迷迭香
@@ -1842,7 +1912,7 @@ fish_item_set.add("200052")  # 石料
 fish_item_set.add("11101204")  # 大理石
 fish_item_set.add("1509")  # 圆木
 fish_item_set.add("102002")  # 鹿花菌
-fish_item_set.add("11100515")  # 赤铁矿石
+# fish_item_set.add("11100515")  # 赤铁矿石
 fish_item_set.add("11100514")  # 琉璃苣
 fish_item_set.add("11300011")  # 毁灭天使
 fish_item_set.add("11300012")  # 撒旦的召唤
@@ -1850,13 +1920,15 @@ fish_item_set.add("11300012")  # 撒旦的召唤
 fish_item_set_main = set()
 fish_item_set_main.add("1009")  # 扩充魔法齿轮
 fish_item_set_main.add("102002")  # 鹿花菌
-fish_item_set_main.add("11100515")  # 赤铁矿石
+# fish_item_set_main.add("11100515")  # 赤铁矿石
 fish_item_set_main.add("11100514")  # 琉璃苣
 fish_item_set_main.add("11300011")  # 毁灭天使
 fish_item_set_main.add("11300012")  # 撒旦的召唤
 
 fish_item_set_300star = set()
 fish_item_set_300star.add("102002")  # 鹿花菌
+# fish_item_set_300star.add("11100515")  # 赤铁矿石
+fish_item_set_300star.add("11100514")  # 琉璃苣
 
 account_list = set()
 

@@ -25,6 +25,7 @@ if __name__ == "__main__":
 
     # sex.daily_event(8, 50)  # 查询二星鱼超过300的账号
     # sex.daily_event(9, 138)  # 查看是否完成升级爵位任务
+
     # print("====================================================")
     # for i in sex.account_list:
     #     print(i)
@@ -44,6 +45,10 @@ if __name__ == "__main__":
     # sex.tansform_seed()  # 转移种子
 
     # sex.furl_item()  # 小号给大号转移材料
+
+    # sex.open_gift_and_checkout_item()  # 开礼包并且检查物品
+
+    # sex.furl_item()  # 通过寄售收集小号物品
 
     end = int(time.time())
     print(end - start)
